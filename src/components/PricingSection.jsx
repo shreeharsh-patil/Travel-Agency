@@ -44,27 +44,27 @@ export default function PricingSection() {
                             key={idx}
                             to={card.to}
                             aria-label={`Explore ${card.title}`}
-                            className={`group relative h-[440px] sm:h-[480px] md:h-auto rounded-[28px] md:rounded-[40px] overflow-hidden transition-all duration-700 hover:scale-[1.02] cursor-pointer shadow-2xl
+                            className={`group relative flex flex-col md:h-auto rounded-[28px] md:rounded-[40px] overflow-hidden transition-all duration-700 cursor-pointer shadow-2xl
                                 ${card.dark ? 'bg-[#1a1a1a]' : 'bg-white'}
                                 ${card.accent ? 'border border-brand-gold/30' : ''}
                             `}
                         >
                             {/* Base Image */}
-                            <div className="h-[60%] w-full overflow-hidden">
+                            <div className="h-[270px] w-full shrink-0 overflow-hidden md:h-[60%]">
                                 <img
                                     src={card.image}
                                     alt={card.title}
                                     loading="lazy"
                                     decoding="async"
-                                    className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+                                    className="w-full h-full object-cover transition-transform duration-1000 ease-out"
                                 />
                             </div>
 
                             {/* Content */}
-                            <div className={`p-6 md:p-8 h-[40%] flex flex-col justify-between ${card.dark ? 'text-white' : 'text-black'}`}>
+                            <div className={`p-6 md:p-8 flex flex-1 flex-col justify-between ${card.dark ? 'text-white' : 'text-black'}`}>
                                 <div>
                                     <h3 className="font-serif text-2xl md:text-3xl mb-2 md:mb-3">{card.title}</h3>
-                                    <p className={`font-sans tracking-wide text-sm opacity-80 mb-4 ${card.accent ? 'text-brand-gold' : ''}`}>
+                                    <p className={`font-sans tracking-wide text-sm opacity-80 mb-4 ${card.accent ? 'font-semibold' : ''}`}>
                                         {card.price}
                                     </p>
                                     <p className="font-sans text-sm opacity-60 leading-relaxed">

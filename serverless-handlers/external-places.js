@@ -7,7 +7,7 @@ import { fetchOriginalPlaceImage } from './external-images.js';
 
 const FALLBACK_TRAVEL_IMAGES = [
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80',
+  '/images/tropical_beach.png',
   'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1200&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1533105079780-92b9be482077?w=1200&auto=format&fit=crop&q=80',
   'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1200&auto=format&fit=crop&q=80',

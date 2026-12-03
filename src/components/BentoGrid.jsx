@@ -11,11 +11,11 @@ const Card = ({ card, index }) => {
     const isPenthouse = card.id === "penthouse";
 
     // Grid span logic
-    let spanClasses = "col-span-1 min-h-[330px] md:row-span-1 md:min-h-0 aspect-[4/5]";
+    let spanClasses = "col-span-1 min-h-[330px] md:row-span-1 md:min-h-0 aspect-[4/5] md:aspect-auto";
     if (isLarge) {
         spanClasses = "md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto";
     } else if (isWide) {
-        spanClasses = "md:col-span-2 md:row-span-1 aspect-[2/1]";
+        spanClasses = "md:col-span-2 md:row-span-1 aspect-[2/1] md:aspect-auto";
     }
 
     return (
@@ -42,7 +42,7 @@ const Card = ({ card, index }) => {
                     loop
                     muted
                     playsInline
-                    className={`h-full w-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-105 ${isPenthouse ? 'opacity-80' : ''}`}
+                    className={`h-full w-full object-cover transition-transform duration-[1.5s] ease-out ${isPenthouse ? 'opacity-80' : ''}`}
                 >
                     <source src={card.videoPath} type="video/mp4" />
                 </video>
@@ -116,7 +116,7 @@ export default function BentoGrid() {
                 <div className="w-24 h-1 bg-travel-gold rounded-full" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 auto-rows-[400px]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 md:auto-rows-[400px]">
                 {bentoCards.map((card, idx) => (
                     <Card key={card.id} card={card} index={idx} />
                 ))}

@@ -19,15 +19,15 @@ export const destinations = [
     tagline: "Golden sands, Portuguese heritage, and vibrant coastal sanctuaries",
     description: "Goa is India's premier coastal sanctuary — featuring sun-drenched beaches, historic Latin quarters in Fontainhas, clifftop fortresses, and luxury private beachfront estates.",
     longDescription: "Experience the ultimate luxury escape in Goa. Stay in a private oceanfront estate with butler service, private catamaran cruises along the Mandovi River, and curated dining at Michelin-caliber beach clubs.",
-    image: "https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80",
+    image: "/images/tropical_beach.png",
     gallery: [
-      "https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80",
+      "/images/tropical_beach.png",
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop&q=80",
       "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&auto=format&fit=crop&q=80"
     ],
     thingsToDo: [
       { title: "Sunset Catamaran Cruise", description: "Sail the Mandovi river with champagne and live jazz.", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800" },
-      { title: "Fontainhas Heritage Walk", description: "Explore Latin Quarter art galleries, colorful villas, and cafes.", image: "https://images.unsplash.com/photo-1512343800234-840322ee8146?w=800" },
+      { title: "Fontainhas Heritage Walk", description: "Explore Latin Quarter art galleries, colorful villas, and cafes.", image: "/images/tropical_beach.png" },
       { title: "Private Beach Candlelight Dinner", description: "Candlelit seafood tasting under palm trees.", image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800" }
     ],
     travelInfo: {

@@ -1,12 +1,15 @@
 import { connectToDatabase, COLLECTIONS } from '../lib/db.js';
-import { authenticateRequest } from '../lib/requestAuth.js';
+import { authenticateRequest, cleanText, isEmail, optionalAuth } from '../lib/requestAuth.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    const auth = await authenticateRequest(req, res);
+    // ?admin=true lists every booking request for staff; otherwise only your own.
+    const admin = req.query?.admin === 'true';
+    const auth = await authenticateRequest(req, res, { admin });
     if (!auth) return;
     const { db } = await connectToDatabase();
-    const reservations = await db.collection(COLLECTIONS.reservations).find({ userId: auth.id }).sort({ createdAt: -1 }).toArray();
+    const filter = admin ? {} : { userId: auth.id };
+    const reservations = await db.collection(COLLECTIONS.reservations).find(filter).sort({ createdAt: -1 }).limit(500).toArray();
     return res.json({ bookings: reservations.map(({ _id, ...booking }) => ({ id: String(_id), ...booking })) });
   }
 
@@ -64,33 +67,33 @@ export default async function handler(req, res) {
     bookingReference,
   } = body;
 
-  if (!firstName || !email) {
-    return res.status(400).json({ error: 'First name and email are required.' });
+  // Booking requests are open to guests, so every field is treated as untrusted.
+  if (!cleanText(firstName, 80) || !isEmail(email)) {
+    return res.status(400).json({ error: 'Your first name and a valid email address are required.' });
   }
 
   try {
-    const auth = await authenticateRequest(req, res);
-    if (!auth) return;
+    const auth = await optionalAuth(req);
     const { db } = await connectToDatabase();
 
     const doc = {
-      firstName,
-      lastName: lastName || null,
+      firstName: cleanText(firstName, 80),
+      lastName: cleanText(lastName, 80) || null,
       email,
-      phone: phone || null,
-      guests: guests || null,
-      startDate: startDate || null,
-      endDate: endDate || null,
+      phone: cleanText(phone, 40) || null,
+      guests: cleanText(guests, 40) || null,
+      startDate: cleanText(startDate, 10) || null,
+      endDate: cleanText(endDate, 10) || null,
       nights: Number(nights) || 1,
-      tier: tier || null,
-      notes: notes || null,
-      addons: Array.isArray(addons) ? addons : [],
-      destination: destination || null,
-      destinationLocation: destinationLocation || null,
+      tier: cleanText(tier, 80) || null,
+      notes: cleanText(notes, 2000) || null,
+      addons: Array.isArray(addons) ? addons.slice(0, 10).map((item) => cleanText(item, 40)).filter(Boolean) : [],
+      destination: cleanText(destination, 160) || null,
+      destinationLocation: cleanText(destinationLocation, 160) || null,
       totalEstimate: Number(totalEstimate) || null,
-      bookingReference: bookingReference || null,
-      userId: auth.id,
-      status: 'confirmed',
+      bookingReference: cleanText(bookingReference, 24) || null,
+      userId: auth?.id || null,
+      status: 'requested',
       createdAt: new Date(),
     };
 
@@ -100,7 +103,7 @@ export default async function handler(req, res) {
       ok: true,
       id: result.insertedId.toString(),
       bookingReference: doc.bookingReference,
-      message: 'Reservation confirmed! Details are saved in your account.',
+      message: 'Request received. We will confirm availability by email.',
     });
   } catch (err) {
     console.error('[reservations]', err);

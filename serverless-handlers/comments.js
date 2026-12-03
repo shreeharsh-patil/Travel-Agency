@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { connectToDatabase, COLLECTIONS } from '../lib/db.js';
 import { getTokenFromReq, verifyToken } from '../lib/auth.js';
-import { authenticateRequest } from '../lib/requestAuth.js';
+import { authenticateRequest, cleanText, optionalAuth } from '../lib/requestAuth.js';
 
 const INITIAL_COMMENTS = [
   {
@@ -155,13 +155,18 @@ export default async function handler(req, res) {
     }
   }
 
-  // POST: Add a comment or reply (Authenticated users)
+  // POST: Add a comment or reply. Guest comments wait for moderation.
   if (req.method === 'POST') {
-    const auth = await authenticateRequest(req, res);
-    if (!auth) return;
-
-    const { place_id, text, parent_id } = req.body || {};
-    if (!place_id || !text || !String(text).trim()) {
+    const auth = await optionalAuth(req);
+    const body = req.body || {};
+    const place_id = cleanText(body.place_id, 120);
+    const text = cleanText(body.text, 2000);
+    const parent_id = cleanText(body.parent_id, 64);
+    const guestName = cleanText(body.name, 60);
+    if (!auth && !guestName) {
+      return res.status(400).json({ error: 'Please add your name.' });
+    }
+    if (!place_id || !text) {
       return res.status(400).json({ error: 'Place ID and comment text are required.' });
     }
 
@@ -173,17 +178,17 @@ export default async function handler(req, res) {
       }
     }
 
-    const userName = auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler');
+    const userName = auth ? auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler') : guestName;
     const userAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`;
 
     const newComment = {
       place_id,
-      user_id: auth.id,
+      user_id: auth?.id || null,
       user_name: userName,
       user_avatar: userAvatar,
-      text: String(text).trim(),
+      text,
       parent_id: parent_id || null,
-      status: 'APPROVED',
+      status: auth ? 'APPROVED' : 'PENDING',
       likes: [],
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -192,7 +197,7 @@ export default async function handler(req, res) {
     try {
       const result = await commentsColl.insertOne(newComment);
       return res.status(201).json({
-        message: parent_id ? 'Reply added successfully!' : 'Comment added successfully!',
+        message: auth ? 'Comment added.' : 'Thank you. Your comment will appear once we have checked it.',
         comment: { _id: result.insertedId, ...newComment, replies: [], likeCount: 0, likedByUser: false }
       });
     } catch (err) {

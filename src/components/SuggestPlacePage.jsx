@@ -33,7 +33,7 @@ export default function SuggestPlacePage() {
     priceFrom: '35000'
   });
 
-  const [uploading, setUploading] = useState(false);
+  const [photoLink, setPhotoLink] = useState('');
   const [uploadError, setUploadError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState(null);
@@ -52,55 +52,20 @@ export default function SuggestPlacePage() {
     'Other'
   ];
 
-  const handleFileUpload = async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setUploading(true);
-    setUploadError(null);
-
-    try {
-      const uploadedUrls = [];
-      for (const file of files) {
-        // Read file as base64 data URL
-        const reader = new FileReader();
-        const base64Promise = new Promise((resolve, reject) => {
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-        });
-        reader.readAsDataURL(file);
-        const base64Data = await base64Promise;
-
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64Data, folder: 'horizon_places' })
-        });
-
-        const data = await res.json();
-        if (res.ok && data.url) {
-          uploadedUrls.push(data.url);
-        } else {
-          throw new Error(data.error || 'Failed to upload image.');
-        }
-      }
-
-      if (uploadedUrls.length > 0) {
-        setFormData(prev => {
-          const newGallery = [...prev.gallery, ...uploadedUrls].slice(0, 6);
-          return {
-            ...prev,
-            image: prev.image || uploadedUrls[0],
-            gallery: newGallery
-          };
-        });
-      }
-    } catch (err) {
-      console.error('Upload error:', err);
-      setUploadError(err.message || 'Image upload failed.');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
+  const addPhotoLink = () => {
+    const url = photoLink.trim();
+    if (!url) return;
+    if (!/^https?:\/\/\S+$/i.test(url)) {
+      setUploadError('Paste a full link that starts with https://');
+      return;
     }
+    setUploadError(null);
+    setPhotoLink('');
+    setFormData((prev) => ({
+      ...prev,
+      image: prev.image || url,
+      gallery: prev.gallery.includes(url) ? prev.gallery : [...prev.gallery, url].slice(0, 6)
+    }));
   };
 
   const removeGalleryImage = (index) => {
@@ -151,7 +116,7 @@ export default function SuggestPlacePage() {
         throw new Error(data.error || 'Failed to submit place.');
       }
 
-      setSuccessMsg('Thank you! Your place submission with Cloudinary photos has been received and is currently under review by our admin team.');
+      setSuccessMsg('Thank you. We will look at your suggestion before it goes live.');
       setFormData({
         name: '',
         country: '',
@@ -289,33 +254,25 @@ export default function SuggestPlacePage() {
               />
             </div>
 
-            {/* Cloudinary Multiple Photos Upload */}
+            {/* Photo links */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs uppercase font-mono text-white/60">Photos & Media (Cloudinary)</label>
+                <label className="text-xs uppercase font-mono text-white/60">Photo links (optional)</label>
                 <span className="text-xs text-white/40">{formData.gallery.length}/6 photos</span>
               </div>
 
-              <div className="p-6 border-2 border-dashed border-white/10 rounded-2xl bg-white/[0.02] text-center hover:border-brand-gold/50 transition-colors">
+              <div className="flex gap-2">
                 <input
-                  type="file"
-                  id="photoUploadInput"
-                  multiple
-                  accept="image/*"
-                  onChange={handleFileUpload}
-                  disabled={uploading || formData.gallery.length >= 6}
-                  className="hidden"
+                  type="url"
+                  aria-label="Photo link"
+                  placeholder="https://"
+                  value={photoLink}
+                  onChange={(e) => setPhotoLink(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPhotoLink(); } }}
+                  disabled={formData.gallery.length >= 6}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm"
                 />
-                <label
-                  htmlFor="photoUploadInput"
-                  className="cursor-pointer inline-flex flex-col items-center gap-2"
-                >
-                  <span className="text-3xl">📸</span>
-                  <span className="text-sm text-white font-medium">
-                    {uploading ? 'Uploading to Cloudinary...' : 'Click to select or drag & drop photos'}
-                  </span>
-                  <span className="text-xs text-white/40">PNG, JPG up to 5MB (Max 6 photos)</span>
-                </label>
+                <button type="button" onClick={addPhotoLink} className="shrink-0 rounded-xl border border-white/40 px-5 hover:bg-white hover:text-black">Add</button>
               </div>
 
               {uploadError && (
@@ -331,7 +288,7 @@ export default function SuggestPlacePage() {
                       <button
                         type="button"
                         onClick={() => removeGalleryImage(idx)}
-                        className="absolute top-1 right-1 bg-black/80 hover:bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-1 right-1 bg-black/80 hover:bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs "
                         title="Remove photo"
                       >
                         ✕
@@ -408,16 +365,15 @@ export default function SuggestPlacePage() {
             </div>
 
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-white/50 space-y-1 font-mono">
-              <p>📌 Moderation Workflow Note:</p>
-              <p>Submitted places enter a <span className="text-brand-gold">PENDING</span> status and must be reviewed & approved by an administrator before appearing publicly in search and destination listings.</p>
+              <p>We review every suggestion before it appears in search or on the destinations page.</p>
             </div>
 
             <button
               type="submit"
-              disabled={loading || uploading}
+              disabled={loading}
               className="w-full py-4 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-white/90 active:scale-[0.99] transition-all shadow-xl disabled:opacity-50"
             >
-              {loading ? 'Submitting Place...' : 'Submit Place for Review ✨'}
+              {loading ? 'Submitting Place...' : 'Submit Place for Review'}
             </button>
           </form>
         </motion.div>

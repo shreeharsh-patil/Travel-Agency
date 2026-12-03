@@ -67,8 +67,10 @@ function startServer(port) {
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-      console.warn(`[api] Port ${port} is in use, trying port ${port + 1}...`);
-      startServer(port + 1);
+      // Moving to another port would leave the web app proxying to whatever
+      // already holds this one, usually an old copy of this server.
+      console.error(`[api] Port ${port} is already in use. Stop the other server, or set PORT and VITE_API_URL to a free port.`);
+      process.exit(1);
     } else {
       console.error('[api] Server error:', err);
     }

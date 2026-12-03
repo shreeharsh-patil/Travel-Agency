@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { compressImageFile } from '../utils/imageCompression';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReservationForm from './ReservationForm';
@@ -9,6 +8,7 @@ import VisaChecker from './VisaChecker';
 import { PlaceDetailSkeleton } from './Skeletons';
 import SafeImage from './SafeImage';
 import { useToast } from '../contexts/ToastContext';
+import { toggleSavedPlace, useSavedPlaces } from '../services/savedPlaces';
 
 export default function PlaceDetailPage() {
   const { slug } = useParams();
@@ -18,73 +18,14 @@ export default function PlaceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
-  const [isSaved, setIsSaved] = useState(false);
+  const isSaved = useSavedPlaces().some((item) => item.slug === slug);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showReserveModal, setShowReserveModal] = useState(false);
   const [sortReviews, setSortReviews] = useState('recent');
 
   // Review Form State
-  const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', comment: '', images: [] });
-  const [photoUrlInput, setPhotoUrlInput] = useState('');
-  const [photoUrlError, setPhotoUrlError] = useState('');
-  const [uploadingPhotos, setUploadingPhotos] = useState(false);
-  const [showUrlInput, setShowUrlInput] = useState(false);
-  const photoFileInputRef = useRef(null);
-
-  const handlePhotoFiles = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = ''; // allow re-selecting the same file later
-    if (files.length === 0) return;
-    setPhotoUrlError('');
-
-    // Safe to snapshot: the upload button is disabled while compressing, so
-    // no other interaction can mutate the images array concurrently.
-    const currentCount = (reviewForm.images || []).length;
-    const slots = Math.max(0, 6 - currentCount);
-    if (slots <= 0) {
-      setPhotoUrlError('Maximum 6 photos per review.');
-      return;
-    }
-
-    setUploadingPhotos(true);
-    try {
-      const compressed = [];
-      for (const file of files.slice(0, slots)) {
-        try {
-          const { dataUrl } = await compressImageFile(file);
-          compressed.push(dataUrl);
-        } catch (err) {
-          setPhotoUrlError(err.message || 'Could not process one of the photos.');
-        }
-      }
-      if (compressed.length > 0) {
-        // Functional update so in-flight edits to title/rating/comment are never clobbered.
-        setReviewForm((prev) => ({ ...prev, images: [...(prev.images || []), ...compressed] }));
-      }
-    } finally {
-      setUploadingPhotos(false);
-    }
-  };
-
-  const addPhotoUrl = () => {
-    const trimmed = photoUrlInput.trim();
-    setPhotoUrlError('');
-    if (!trimmed) return;
-    if (!/^https?:\/\/\S+$/i.test(trimmed)) {
-      setPhotoUrlError('Please enter a valid http(s) image URL.');
-      return;
-    }
-    if ((reviewForm.images || []).length >= 6) {
-      setPhotoUrlError('Maximum 6 photos per review.');
-      return;
-    }
-    if ((reviewForm.images || []).includes(trimmed)) {
-      setPhotoUrlError('That photo is already added.');
-      return;
-    }
-    setReviewForm({ ...reviewForm, images: [...(reviewForm.images || []), trimmed] });
-    setPhotoUrlInput('');
-  };
+  const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', comment: '' });
+  const [guestName, setGuestName] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState(null);
   const [reviewSuccess, setReviewSuccess] = useState(null);
@@ -117,7 +58,6 @@ export default function PlaceDetailPage() {
   const [replyTarget, setReplyTarget] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [replySubmitting, setReplySubmitting] = useState(false);
-  const [commentLikeBusy, setCommentLikeBusy] = useState({});
   const [expenseDays, setExpenseDays] = useState(4);
   const [expenseTravellers, setExpenseTravellers] = useState(2);
 
@@ -289,24 +229,6 @@ export default function PlaceDetailPage() {
   }, [slug]);
 
 
-  const checkIsSaved = useCallback(async () => {
-    try {
-      const session = await fetch('/api/auth/me');
-      const sessionData = session.ok ? await session.json() : null;
-      if (!sessionData?.user) {
-        setIsSaved(false);
-        return;
-      }
-      const res = await fetch('/api/favorites');
-      if (res.ok) {
-        const data = await res.json();
-        setIsSaved(data.placeIds && data.placeIds.includes(slug));
-      }
-    } catch (err) {
-      console.error('Check saved error:', err);
-    }
-  }, [slug]);
-
   const handlePassportChange = async (passportCode) => {
     setSelectedPassport(passportCode);
     try {
@@ -320,8 +242,7 @@ export default function PlaceDetailPage() {
 
   useEffect(() => {
     fetchPlaceAndReviews();
-    checkIsSaved();
-  }, [fetchPlaceAndReviews, checkIsSaved]);
+  }, [fetchPlaceAndReviews]);
 
 
   // Dedicated effect for expense estimator so slider changes don't reload the page
@@ -337,47 +258,9 @@ export default function PlaceDetailPage() {
     return () => clearTimeout(timer);
   }, [place, slug, expenseDays, expenseTravellers]);
 
-  const toggleFavorite = async () => {
-    try {
-      const session = await fetch('/api/auth/me');
-      const sessionData = session.ok ? await session.json() : null;
-      if (!sessionData?.user) {
-        toast.warning('Please sign in to save places to your favorites.', {
-          action: { label: 'Sign In', onClick: () => { window.location.href = '/login'; } }
-        });
-        return;
-      }
-      const res = await fetch('/api/favorites', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          place_id: slug,
-          place_name: place?.name || place?.title,
-          place_image: place?.image,
-          place_price: place?.price
-        })
-      });
-
-      const data = await res.json();
-      if (res.status === 401) {
-        toast.warning('Please sign in to save places to your favorites.', {
-          action: { label: 'Sign In', onClick: () => { window.location.href = '/login'; } }
-        });
-      } else if (res.ok) {
-        setIsSaved(data.saved);
-        if (data.saved) {
-          toast.success(`Saved ${place?.name || 'sanctuary'} to your wishlist! ❤️`);
-        } else {
-          toast.info(`Removed ${place?.name || 'sanctuary'} from wishlist`);
-        }
-        window.dispatchEvent(new Event('favorites-updated'));
-      }
-    } catch (err) {
-      console.error('Toggle favorite error:', err);
-      toast.error('Could not update favorites. Please try again.');
-    }
+  const toggleFavorite = () => {
+    if (toggleSavedPlace({ ...place, slug })) toast.success(`Saved ${place.name || place.title}`);
+    else toast.info(`Removed ${place.name || place.title} from saved places`);
   };
 
   const handleShare = () => {
@@ -404,7 +287,7 @@ export default function PlaceDetailPage() {
           rating: reviewForm.rating,
           title: reviewForm.title,
           comment: reviewForm.comment,
-          images: (reviewForm.images || []).filter(Boolean).slice(0, 6)
+          name: guestName
         })
       });
 
@@ -413,12 +296,9 @@ export default function PlaceDetailPage() {
         throw new Error(data.error || 'Could not submit review.');
       }
 
-      setReviewSuccess('Your review has been submitted successfully!');
-      setReviewForm({ rating: 5, title: '', comment: '', images: [] });
-      setPhotoUrlInput('');
-      setShowUrlInput(false);
-      fetchPlaceAndReviews();
-      setTimeout(() => setShowReviewModal(false), 1500);
+      setReviewSuccess(data.message);
+      setReviewForm({ rating: 5, title: '', comment: '' });
+      setTimeout(() => { setShowReviewModal(false); setReviewSuccess(null); }, 3000);
     } catch (err) {
       setReviewError(err.message || 'Failed to submit review.');
     } finally {
@@ -440,7 +320,8 @@ export default function PlaceDetailPage() {
         },
         body: JSON.stringify({
           place_id: place.slug || place.id || slug,
-          text: commentText
+          text: commentText,
+          name: guestName
         })
       });
 
@@ -449,52 +330,16 @@ export default function PlaceDetailPage() {
         throw new Error(data.error || 'Could not post comment.');
       }
 
-      setCommentSuccess('Comment added successfully!');
+      setCommentSuccess(data.message);
       setCommentText('');
-      setComments((prev) => [data.comment, ...prev]);
       setTimeout(() => {
         setShowCommentModal(false);
         setCommentSuccess(null);
-      }, 1200);
+      }, 3000);
     } catch (err) {
       setCommentError(err.message || 'Failed to post comment.');
     } finally {
       setCommentSubmitting(false);
-    }
-  };
-
-  // Like / unlike a comment (top-level or reply)
-  const toggleCommentLike = async (comment) => {
-    if (commentLikeBusy[comment._id]) return;
-
-    setCommentLikeBusy((prev) => ({ ...prev, [comment._id]: true }));
-    try {
-      const res = await fetch('/api/comments', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ id: comment._id, action: comment.likedByUser ? 'unlike' : 'like' })
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Could not update like.');
-      }
-      const data = await res.json();
-
-      setComments((prev) => prev.map((root) => {
-        const updateNode = (node) => {
-          if (node._id === comment._id) {
-            return { ...node, likedByUser: data.liked, likeCount: data.likeCount };
-          }
-          return { ...node, replies: (node.replies || []).map(updateNode) };
-        };
-        return updateNode(root);
-      }));
-    } catch (err) {
-      console.error('Toggle comment like error:', err);
-    } finally {
-      setCommentLikeBusy((prev) => ({ ...prev, [comment._id]: false }));
     }
   };
 
@@ -513,6 +358,7 @@ export default function PlaceDetailPage() {
         body: JSON.stringify({
           place_id: place.slug || place.id || slug,
           text: replyText,
+          name: guestName,
           parent_id: parentComment._id
         })
       });
@@ -521,16 +367,11 @@ export default function PlaceDetailPage() {
         throw new Error(data.error || 'Could not post reply.');
       }
 
-      setComments((prev) => prev.map((root) => {
-        if (root._id === parentComment._id) {
-          return { ...root, replies: [data.comment, ...(root.replies || [])] };
-        }
-        return root;
-      }));
+      toast.success(data.message);
       setReplyText('');
       setReplyTarget(null);
     } catch (err) {
-      setCommentError(err.message || 'Failed to post reply.');
+      toast.error(err.message || 'Could not post your reply.');
     } finally {
       setReplySubmitting(false);
     }
@@ -596,7 +437,7 @@ export default function PlaceDetailPage() {
               </span>
               {place.status && (
                 <span className={`px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider ${
-                  place.status === 'APPROVED' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
+                  place.status === 'APPROVED' ? 'hidden sm:inline bg-black/60 text-green-300 border border-green-500/30' : 'bg-black/60 text-yellow-300 border border-yellow-500/30'
                 }`}>
                   {place.status === 'APPROVED' ? 'Verified Public Place' : 'Pending Moderation'}
                 </span>
@@ -622,7 +463,7 @@ export default function PlaceDetailPage() {
                     : 'bg-black/60 text-white border-white/20 hover:bg-white hover:text-black'
                 }`}
               >
-                <span>{isSaved ? '♥ Saved' : '♡ Save'}</span>
+                <span className="whitespace-nowrap">{isSaved ? '♥ Saved' : '♡ Save'}</span>
               </button>
             </div>
           </div>
@@ -648,7 +489,7 @@ export default function PlaceDetailPage() {
                 onClick={() => setShowReserveModal(true)}
                 className="min-h-11 w-full sm:w-auto px-6 py-3 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-brand-gold transition-colors"
               >
-                Book Package ✨
+                Book Package
               </button>
             </div>
           </div>
@@ -674,7 +515,7 @@ export default function PlaceDetailPage() {
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <div>
                     <span className="text-[10px] font-mono text-brand-gold uppercase tracking-widest block">
-                      ✨ Features & Perks
+                      Features & Perks
                     </span>
                     <h3 className="font-serif text-2xl text-white mt-0.5">What this sanctuary offers</h3>
                   </div>
@@ -693,7 +534,7 @@ export default function PlaceDetailPage() {
                       workspace: { name: 'Dedicated Workspace', icon: '💻' },
                       security: { name: '24/7 Security', icon: '🛡️' }
                     };
-                    const item = labels[amenityKey] || { name: amenityKey, icon: '✨' };
+                    const item = labels[amenityKey] || { name: amenityKey, icon: '' };
                     return (
                       <div key={amenityKey} className="flex items-center gap-2.5 p-3 rounded-2xl bg-white/5 border border-white/10 text-xs text-white/90">
                         <span className="text-base">{item.icon}</span>
@@ -725,7 +566,7 @@ export default function PlaceDetailPage() {
                         src={photo.src}
                         alt={photo.title || `${place.name} explorer photo`}
                         loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-700"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
                         <p className="text-[11px] text-white font-medium line-clamp-2">{photo.title}</p>
@@ -1126,7 +967,7 @@ export default function PlaceDetailPage() {
                 <div className="flex justify-between items-center border-b border-white/10 pb-4">
                   <div>
                     <span className="text-[10px] font-mono text-brand-gold uppercase tracking-widest block">
-                      ✨ AI Day-by-Day Journey Planner
+                      Day-by-Day Journey Planner
                     </span>
                     <h3 className="font-serif text-2xl text-white mt-0.5">Curated Daily Itinerary</h3>
                   </div>
@@ -1490,16 +1331,6 @@ export default function PlaceDetailPage() {
                       {/* Comment Actions: Like + Reply */}
                       <div className="flex items-center gap-4 pt-1">
                         <button
-                          onClick={() => toggleCommentLike(cmt)}
-                          disabled={commentLikeBusy[cmt._id]}
-                          className={`flex items-center gap-1.5 text-[11px] font-mono transition-colors ${
-                            cmt.likedByUser ? 'text-brand-gold' : 'text-white/40 hover:text-white'
-                          }`}
-                        >
-                          <span>{cmt.likedByUser ? '♥' : '♡'}</span>
-                          <span>{cmt.likeCount || 0}</span>
-                        </button>
-                        <button
                           onClick={() => setReplyTarget(replyTarget === cmt._id ? null : cmt._id)}
                           className="text-[11px] font-mono text-white/40 hover:text-white transition-colors"
                         >
@@ -1509,7 +1340,15 @@ export default function PlaceDetailPage() {
 
                       {/* Inline Reply Form */}
                       {replyTarget === cmt._id && (
-                        <div className="mt-2 flex gap-2">
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <input
+                            type="text"
+                            aria-label="Your name"
+                            placeholder="Your name"
+                            value={guestName}
+                            onChange={(e) => setGuestName(e.target.value)}
+                            className="w-32 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:border-brand-gold focus:outline-none"
+                          />
                           <input
                             type="text"
                             placeholder={`Reply to ${cmt.user_name}...`}
@@ -1546,16 +1385,6 @@ export default function PlaceDetailPage() {
                                 </div>
                               </div>
                               <p className="text-white/70 text-xs leading-relaxed">{reply.text}</p>
-                              <button
-                                onClick={() => toggleCommentLike(reply)}
-                                disabled={commentLikeBusy[reply._id]}
-                                className={`flex items-center gap-1.5 text-[11px] font-mono transition-colors ${
-                                  reply.likedByUser ? 'text-brand-gold' : 'text-white/40 hover:text-white'
-                                }`}
-                              >
-                                <span>{reply.likedByUser ? '♥' : '♡'}</span>
-                                <span>{reply.likeCount || 0}</span>
-                              </button>
                             </div>
                           ))}
                         </div>
@@ -1718,6 +1547,20 @@ export default function PlaceDetailPage() {
               )}
 
               <form onSubmit={handleReviewSubmit} className="space-y-4">
+                <div className="space-y-1">
+                  <label htmlFor="review-name" className="text-xs uppercase font-mono text-white/60">Your Name *</label>
+                  <input
+                    id="review-name"
+                    type="text"
+                    required
+                    maxLength={60}
+                    autoComplete="name"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand-gold focus:outline-none"
+                  />
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-xs uppercase font-mono text-white/60">Rating (1 to 5 Stars)</label>
                   <div className="flex gap-3 text-2xl cursor-pointer">
@@ -1757,106 +1600,12 @@ export default function PlaceDetailPage() {
                   />
                 </div>
 
-                {/* Review photos: file upload with auto-compression */}
-                <div className="space-y-2">
-                  <label className="text-xs uppercase font-mono text-white/60">
-                    Photos (optional, up to 6) — auto-compressed
-                  </label>
-
-                  <input
-                    ref={photoFileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handlePhotoFiles}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => photoFileInputRef.current?.click()}
-                    disabled={uploadingPhotos || (reviewForm.images || []).length >= 6}
-                    className="w-full border-2 border-dashed border-white/15 rounded-2xl px-4 py-5 text-center text-xs text-white/60 hover:border-brand-gold/50 hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {uploadingPhotos ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="w-4 h-4 border-2 border-brand-gold border-t-transparent rounded-full animate-spin" />
-                        Compressing & adding…
-                      </span>
-                    ) : (
-                      <span>
-                        <span className="block text-lg mb-1">📷</span>
-                        Tap to upload photos
-                        <span className="block text-[10px] text-white/40 mt-1">
-                          JPG / PNG / WebP — resized to 1200px, typically ~90% smaller
-                        </span>
-                      </span>
-                    )}
-                  </button>
-
-                  {/* Secondary option: paste a direct image link */}
-                  {!showUrlInput && !uploadingPhotos && (
-                    <button
-                      type="button"
-                      onClick={() => setShowUrlInput(true)}
-                      className="text-[10px] font-mono text-brand-gold hover:underline"
-                    >
-                      or paste an image link instead
-                    </button>
-                  )}
-                  {showUrlInput && (
-                    <div className="flex gap-2">
-                      <input
-                        type="url"
-                        placeholder="https://images.unsplash.com/..."
-                        value={photoUrlInput}
-                        onChange={(e) => setPhotoUrlInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addPhotoUrl();
-                          }
-                        }}
-                        className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs focus:border-brand-gold focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={addPhotoUrl}
-                        className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-mono hover:bg-white hover:text-black transition-colors shrink-0"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  )}
-                  {photoUrlError && (
-                    <p className="text-[10px] text-red-400 font-mono">⚠️ {photoUrlError}</p>
-                  )}
-                  {(reviewForm.images || []).length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {(reviewForm.images || []).map((img, i) => (
-                        <div key={i} className="relative h-16 w-16 rounded-lg overflow-hidden border border-white/15 group/thumb">
-                          <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReviewForm({ ...reviewForm, images: reviewForm.images.filter((_, idx) => idx !== i) })
-                            }
-                            className="absolute inset-0 flex items-center justify-center bg-black/70 text-white text-[10px] opacity-0 group-hover/thumb:opacity-100 transition-opacity"
-                          >
-                            ✕ Remove
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
                 <button
                   type="submit"
                   disabled={reviewSubmitting}
                   className="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest hover:bg-brand-gold transition-all shadow-lg"
                 >
-                  {reviewSubmitting ? 'Submitting...' : 'Post Review ✨'}
+                  {reviewSubmitting ? 'Submitting...' : 'Post Review'}
                 </button>
               </form>
             </motion.div>
@@ -1914,6 +1663,20 @@ export default function PlaceDetailPage() {
               )}
 
               <form onSubmit={handleCommentSubmit} className="space-y-4">
+                <div className="space-y-1">
+                  <label htmlFor="comment-name" className="text-xs uppercase font-mono text-white/60">Your Name *</label>
+                  <input
+                    id="comment-name"
+                    type="text"
+                    required
+                    maxLength={60}
+                    autoComplete="name"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-brand-gold focus:outline-none"
+                  />
+                </div>
+
                 <div className="space-y-1">
                   <label className="text-xs uppercase font-mono text-white/60">Your Comment *</label>
                   <textarea

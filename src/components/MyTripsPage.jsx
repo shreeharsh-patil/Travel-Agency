@@ -4,10 +4,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { PlannerService } from '../services/trips/plannerService';
 import CurrencyPrice from './CurrencyPrice';
 
-function TripCard({ trip, onDelete, _onShare, shared = false, onTogglePublish }) {
+function TripCard({ trip, onDelete, _onShare, shared = false }) {
 
   const [copied, setCopied] = useState(false);
-  const [publishing, setPublishing] = useState(false);
 
   const handleShare = async () => {
     if (!trip.shareId) return;
@@ -57,13 +56,6 @@ function TripCard({ trip, onDelete, _onShare, shared = false, onTogglePublish })
     }
   ];
 
-  const togglePublish = async () => {
-    if (!onTogglePublish || publishing) return;
-    setPublishing(true);
-    await onTogglePublish(trip, !trip.published);
-    setPublishing(false);
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -96,18 +88,6 @@ function TripCard({ trip, onDelete, _onShare, shared = false, onTogglePublish })
         </div>
 
         <div className="flex flex-wrap gap-2 shrink-0">
-          {trip.shareId && !shared && (
-            <button
-              onClick={togglePublish}
-              className={`px-4 py-2 rounded-full text-xs font-mono border transition-colors ${
-                trip.published
-                  ? 'bg-green-500/15 text-green-300 border-green-500/30 hover:bg-green-500 hover:text-white'
-                  : 'bg-white/10 text-white/80 border-white/15 hover:bg-brand-gold hover:text-black'
-              }`}
-            >
-              {publishing ? '...' : trip.published ? '✓ Published' : '★ Publish to Gallery'}
-            </button>
-          )}
           {trip.shareId && (
             <button
               onClick={handleShare}
@@ -155,7 +135,7 @@ function TripCard({ trip, onDelete, _onShare, shared = false, onTogglePublish })
                 target="_blank"
                 rel="noreferrer"
                 title={`Share on ${s.label}`}
-                className="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-sm hover:bg-brand-gold hover:text-black hover:scale-110 transition-all"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-sm hover:bg-brand-gold hover:text-black transition-all"
               >
                 {s.icon}
               </a>
@@ -191,35 +171,9 @@ export default function MyTripsPage() {
   const [sharedError, setSharedError] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadSavedTrips = useCallback(async () => {
-    setLoading(true);
-    try {
-      const local = PlannerService.getMySavedTrips();
-      const server = await PlannerService.fetchServerTrips();
-
-      // Enrich local trips that are already on the server with share/sync info.
-      const serverByLocal = new Map(server.map((s) => [s._id, s]));
-      const enrichedLocal = local.map((t) => {
-        const match = serverByLocal.get(t.serverId);
-        if (match) {
-          return { ...t, shareId: match.shareId, synced: true };
-        }
-        return t;
-      });
-
-      // Server-only trips (synced from another device) get prepended.
-      const localKeys = new Set(enrichedLocal.map((t) => t.serverId || t.id));
-      const serverOnly = server
-        .filter((s) => !localKeys.has(s._id))
-        .map((s) => ({ ...s, id: s._id, synced: true, serverOnly: true }));
-
-      setSavedTrips([...serverOnly, ...enrichedLocal]);
-    } catch (err) {
-      console.error('Load trips error:', err);
-      setSavedTrips(PlannerService.getMySavedTrips());
-    } finally {
-      setLoading(false);
-    }
+  const loadSavedTrips = useCallback(() => {
+    setSavedTrips(PlannerService.getMySavedTrips());
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -243,18 +197,10 @@ export default function MyTripsPage() {
     setSharedLoading(false);
   };
 
-  const deleteTrip = async (trip) => {
-    if (!window.confirm('Delete this trip? This will remove it from your account too.')) return;
-    await PlannerService.deleteTrip(trip.id, trip.serverId || trip._id);
+  const deleteTrip = (trip) => {
+    if (!window.confirm('Delete this trip?')) return;
+    PlannerService.deleteTrip(trip.id);
     loadSavedTrips();
-  };
-
-  const togglePublish = async (trip, published) => {
-    const serverId = trip.serverId || trip._id;
-    const ok = await PlannerService.setTripPublished(serverId, published);
-    if (ok) {
-      loadSavedTrips();
-    }
   };
 
   // --- Shared trip read-only view ---
@@ -310,7 +256,7 @@ export default function MyTripsPage() {
             </span>
             <h1 className="font-serif text-4xl sm:text-5xl text-white">My Trips & Itineraries</h1>
             <p className="text-white/50 text-xs mt-2 font-mono">
-              Sign in to sync trips across devices and share them with anyone via a link.
+              Your drafts are kept on this device.
             </p>
           </div>
           <Link
@@ -343,7 +289,7 @@ export default function MyTripsPage() {
         ) : (
           <div className="space-y-8">
             {savedTrips.map((trip) => (
-              <TripCard key={trip.id || trip._id} trip={trip} onDelete={deleteTrip} onTogglePublish={togglePublish} />
+              <TripCard key={trip.id || trip._id} trip={trip} onDelete={deleteTrip} />
             ))}
           </div>
         )}

@@ -8,6 +8,7 @@ import CurrencyPrice from './CurrencyPrice';
 import { DestinationGridSkeleton } from './Skeletons';
 import SafeImage from './SafeImage';
 import { useToast } from '../contexts/ToastContext';
+import { placeKey, toggleSavedPlace, useSavedPlaces } from '../services/savedPlaces';
 
 const AMENITY_FILTERS = [
   { id: 'wifi', name: 'WiFi', icon: '📶' },
@@ -32,7 +33,7 @@ export default function TravelPage() {
   const [sortBy, setSortBy] = useState('default');
   const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
-  const [favorites, setFavorites] = useState([]);
+  const savedPlaces = useSavedPlaces();
   const [loading, setLoading] = useState(false);
 
   const fetchPublicPlaces = async () => {
@@ -52,60 +53,19 @@ export default function TravelPage() {
     }
   };
 
-  const fetchUserFavorites = async () => {
-    try {
-      const res = await fetch('/api/favorites');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.favorites)) {
-          setFavorites(data.favorites.map((f) => f.place_id || f.id || f));
-        }
-      }
-    } catch (err) {
-      console.error('Fetch user favorites error:', err);
-    }
-  };
-
   useEffect(() => {
     fetchPublicPlaces();
-    fetchUserFavorites();
   }, []);
 
   useEffect(() => {
     setSearchQuery(searchParams.get('search') || '');
   }, [searchParams]);
 
-  const toggleFavorite = async (dest, e) => {
+  const toggleFavorite = (dest, e) => {
     e.preventDefault();
     e.stopPropagation();
-    const destId = dest._id || dest.slug || dest.id;
-    const isFav = favorites.includes(destId);
-
-    // Optimistic UI update
-    setFavorites(prev => isFav ? prev.filter(id => id !== destId) : [...prev, destId]);
-
-    try {
-      if (isFav) {
-        await fetch(`/api/favorites?id=${encodeURIComponent(destId)}`, { method: 'DELETE' });
-        toast.info(`Removed ${dest.name || 'sanctuary'} from wishlist`);
-      } else {
-        await fetch('/api/favorites', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            place_id: destId,
-            name: dest.name || dest.title,
-            image: dest.image,
-            location: dest.location || dest.country,
-            price: dest.price || dest.priceFrom
-          })
-        });
-        toast.success(`Saved ${dest.name || 'sanctuary'} to your wishlist! ❤️`);
-      }
-      window.dispatchEvent(new Event('favorites-updated'));
-    } catch (err) {
-      console.error('Toggle favorite error:', err);
-    }
+    if (toggleSavedPlace(dest)) toast.success(`Saved ${dest.name || dest.title}`);
+    else toast.info(`Removed ${dest.name || dest.title} from saved places`);
   };
 
   const categories = ['All', 'Beach', 'Mountain', 'Cultural', 'Luxury', 'Adventure', 'Historical', 'Wildlife'];
@@ -362,7 +322,7 @@ export default function TravelPage() {
                   to={`/plan-trip?destination=${encodeURIComponent(searchQuery)}`}
                   className="px-5 py-3 rounded-2xl bg-brand-gold text-black text-xs font-bold uppercase tracking-wider hover:bg-white transition-all shadow-lg flex items-center justify-center gap-2"
                 >
-                  <span>✨</span>
+                  <span></span>
                   <span>Plan AI Itinerary to {searchQuery}</span>
                 </Link>
                 <Link
@@ -408,7 +368,7 @@ export default function TravelPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredPlaces.map((dest, idx) => {
               const destId = dest._id || dest.slug || dest.id;
-              const isFav = favorites.includes(destId);
+              const isFav = savedPlaces.some((item) => item.slug === placeKey(dest));
               const photoCount = Array.isArray(dest.gallery) && dest.gallery.length > 1 ? dest.gallery.length : 1;
 
               return (
@@ -424,7 +384,7 @@ export default function TravelPage() {
                     alt={dest.name || dest.title}
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-85 group-hover:opacity-90 transition-opacity" />
 
@@ -434,7 +394,7 @@ export default function TravelPage() {
                     className={`absolute top-6 right-6 z-20 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-md border transition-all ${
                       isFav
                         ? 'bg-red-500/20 border-red-500 text-red-500 shadow-lg shadow-red-500/30 scale-105'
-                        : 'bg-black/40 border-white/20 text-white/70 hover:text-red-400 hover:border-red-400/50 hover:scale-110'
+                        : 'bg-black/40 border-white/20 text-white/70 hover:text-red-400 hover:border-red-400/50'
                     }`}
                     title={isFav ? 'Remove from favorites' : 'Save to favorites'}
                   >

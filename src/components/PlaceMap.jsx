@@ -52,7 +52,8 @@ export default function PlaceMap({ place }) {
         <iframe
           title={`Map of ${label}`}
           src={embedSrc}
-          className="w-full h-full border-0"
+          tabIndex={-1}
+          className="pointer-events-none w-full h-full border-0"
           loading="lazy"
           allowFullScreen
           referrerPolicy="no-referrer-when-downgrade"

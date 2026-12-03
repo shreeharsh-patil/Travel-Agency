@@ -28,8 +28,17 @@ function makeSlug(title) {
 }
 
 export default async function handler(req, res) {
-  const { db } = await connectToDatabase();
-  const blogColl = db.collection(COLLECTIONS.blogPosts);
+  let blogColl;
+  try {
+    const { db } = await connectToDatabase();
+    blogColl = db.collection(COLLECTIONS.blogPosts);
+  } catch {
+    // The public journal falls back to its bundled stories.
+    if (req.method === 'GET' && !req.query?.id && req.query?.admin !== 'true') {
+      return res.status(200).json({ available: false, posts: [] });
+    }
+    return res.status(503).json({ error: 'The journal is temporarily unavailable.' });
+  }
 
   // GET: published posts; ?admin=true returns all; ?id= returns single post
   if (req.method === 'GET') {

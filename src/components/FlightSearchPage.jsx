@@ -123,7 +123,7 @@ export default function FlightSearchPage() {
               disabled={state.loading}
               className="rounded-full bg-brand-gold px-8 py-3 text-xs font-bold uppercase tracking-wider text-black hover:bg-white transition-all disabled:opacity-50 shadow-lg"
             >
-              {state.loading ? 'Searching Routes…' : 'Search Flights ✨'}
+              {state.loading ? 'Searching Routes…' : 'Search Flights'}
             </button>
           </div>
         </form>

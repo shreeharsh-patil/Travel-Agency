@@ -127,7 +127,7 @@ export default function HotelSearchPage() {
             disabled={state.loading}
             className="self-end rounded-xl bg-brand-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-black hover:bg-white transition-all disabled:opacity-50 shadow-lg"
           >
-            {state.loading ? 'Searching…' : 'Find Stays ✨'}
+            {state.loading ? 'Searching…' : 'Find Stays'}
           </button>
         </form>
 

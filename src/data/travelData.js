@@ -44,7 +44,7 @@ export const bentoCards = [
         title: "Penthouse Keycard",
         subtitle: "Exclusive Access",
         videoPath: "/videos/penthouse.mp4",
-        stats: "Elite Members Only",
+        stats: "Suites on request",
         size: "medium",
         description: "Unlocking the ultimate luxury experience.",
         to: '/villas',

@@ -15,7 +15,7 @@ export default function PlanTripPage() {
 
   const [wizardData, setWizardData] = useState({
     destination: initialDest,
-    durationDays: 3,
+    durationDays: Math.min(7, Math.max(1, Number(searchParams.get('days')) || 3)),
     travelers: '2 Guests',
     budgetINR: 50000,
     travelStyle: 'Luxury',
@@ -50,7 +50,7 @@ export default function PlanTripPage() {
       const result = await PlannerService.generateItinerary(wizardData);
       setGeneratedItinerary(result);
       setStep(11); // View generated itinerary
-      toast.success('Your bespoke itinerary has been created! ✨');
+      toast.success('Your bespoke itinerary has been created!');
     } catch (err) {
       console.error('Generate itinerary error:', err);
       toast.error('Could not generate itinerary. Please try again.');
@@ -59,16 +59,13 @@ export default function PlanTripPage() {
     }
   };
 
-  const handleSaveToAccount = async () => {
+  const handleSaveTrip = () => {
     if (!generatedItinerary) return;
-    const saved = await PlannerService.saveItineraryToAccount(generatedItinerary);
-    if (saved) {
-      if (saved.synced) {
-        toast.success('Trip plan saved & synced to your account!');
-      } else {
-        toast.info('Trip plan saved to your device. Sign in anytime to sync across devices.');
-      }
+    if (PlannerService.saveItinerary(generatedItinerary)) {
+      toast.success('Trip saved on this device');
       navigate('/my-trips');
+    } else {
+      toast.error('Could not save the trip. Your browser may be blocking storage.');
     }
   };
 
@@ -360,10 +357,10 @@ export default function PlanTripPage() {
 
                 <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-white/10">
                   <button
-                    onClick={handleSaveToAccount}
+                    onClick={handleSaveTrip}
                     className="flex-1 py-3.5 rounded-full bg-brand-gold text-black font-bold text-xs uppercase tracking-widest hover:bg-white transition-colors"
                   >
-                    Save Itinerary to My Trips ✨
+                    Save Itinerary to My Trips
                   </button>
                   <Link
                     to={`/places/${generatedItinerary.destination.toLowerCase()}`}
@@ -401,7 +398,7 @@ export default function PlanTripPage() {
                   disabled={generating}
                   className="px-8 py-3.5 rounded-full bg-brand-gold text-black font-bold text-xs uppercase tracking-widest hover:bg-white transition-all shadow-lg"
                 >
-                  {generating ? 'Generating Itinerary...' : 'Generate Itinerary ✨'}
+                  {generating ? 'Generating Itinerary...' : 'Generate Itinerary'}
                 </button>
               )}
             </div>

@@ -65,7 +65,7 @@ export async function fetchOriginalPlaceGallery(query, limit = 8) {
   return [
     {
       id: 'fallback-1',
-      src: 'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80',
+      src: '/images/tropical_beach.png',
       title: `${cleanQuery} Coastal View`,
       caption: `Scenic view of ${cleanQuery}`,
       author: 'Horizon Curators',
@@ -77,7 +77,7 @@ export async function fetchOriginalPlaceGallery(query, limit = 8) {
 
 export async function fetchOriginalPlaceImage(placeName) {
   const gallery = await fetchOriginalPlaceGallery(placeName, 1);
-  return gallery?.[0]?.src || 'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80';
+  return gallery?.[0]?.src || '/images/tropical_beach.png';
 }
 
 

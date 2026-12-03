@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { connectToDatabase, COLLECTIONS } from '../lib/db.js';
-import { authenticateRequest } from '../lib/requestAuth.js';
+import { authenticateRequest, cleanText, optionalAuth } from '../lib/requestAuth.js';
 import { destinations } from '../src/data/destinations.js';
 
 function placeIdFilter(id) {
@@ -8,6 +8,31 @@ function placeIdFilter(id) {
   const filters = [{ id: value }, { slug: value }, { _id: value }];
   if (ObjectId.isValid(value)) filters.unshift({ _id: new ObjectId(value) });
   return { $or: filters };
+}
+
+const webUrl = (value) => {
+  const url = cleanText(value, 600);
+  return /^https?:\/\/\S+$/i.test(url) ? url : '';
+};
+
+/** Public suggestions: short plain text and http(s) links only. */
+function sanitizeSuggestion(input) {
+  const price = Number(input.priceFrom);
+  return {
+    name: cleanText(input.name, 120),
+    country: cleanText(input.country, 80),
+    state_region: cleanText(input.state_region, 80),
+    city: cleanText(input.city, 80),
+    description: cleanText(input.description, 3000),
+    category: cleanText(input.category, 40),
+    image: webUrl(input.image),
+    gallery: Array.isArray(input.gallery) ? input.gallery.slice(0, 6).map(webUrl).filter(Boolean) : [],
+    amenities: Array.isArray(input.amenities) ? input.amenities.slice(0, 12).map((item) => cleanText(item, 30)).filter(Boolean) : [],
+    location_address: cleanText(input.location_address, 200),
+    website: webUrl(input.website),
+    google_maps_url: webUrl(input.google_maps_url),
+    priceFrom: Number.isFinite(price) && price > 0 ? price : null
+  };
 }
 
 export default async function handler(req, res) {
@@ -71,12 +96,11 @@ export default async function handler(req, res) {
     }
   }
 
-  // POST: Create / Suggest / Add a Place (Admin or Authenticated users)
+  // POST: Admins publish directly. Everyone else, guests included, only suggests (PENDING).
   if (req.method === 'POST') {
-    const auth = await authenticateRequest(req, res);
-    if (!auth) return;
-
-    const isAdmin = auth.user.role === 'admin';
+    const auth = await optionalAuth(req);
+    const isAdmin = auth?.user.role === 'admin';
+    const body = isAdmin ? req.body || {} : sanitizeSuggestion(req.body || {});
 
     const {
       name,
@@ -93,7 +117,7 @@ export default async function handler(req, res) {
       google_maps_url,
       priceFrom,
       status: requestedStatus
-    } = req.body || {};
+    } = body;
 
     if (!name || !country || !description) {
       return res.status(400).json({ error: 'Place name, country, and description are required.' });
@@ -122,8 +146,8 @@ export default async function handler(req, res) {
       google_maps_url: google_maps_url || `https://maps.google.com/?q=${encodeURIComponent(name + ' ' + country)}`,
       price: formattedPrice,
       priceFrom: numericPrice,
-      submitted_by_user_id: auth.id,
-      submitted_by_name: auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler'),
+      submitted_by_user_id: auth?.id || null,
+      submitted_by_name: auth ? auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler') : 'Guest',
       status: placeStatus,
       admin_notes: isAdmin ? 'Added directly by Admin' : '',
       approved_by: isAdmin ? 'admin' : null,

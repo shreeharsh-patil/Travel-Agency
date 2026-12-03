@@ -403,8 +403,8 @@ export default function ReservationForm({ destination, onClose }) {
                                 </div>
 
                                 <div>
-                                    <span className="font-mono text-xs text-brand-gold uppercase tracking-widest">Reservation Confirmed</span>
-                                    <h4 className="font-serif text-3xl text-white mt-1">Your Journey Begins</h4>
+                                    <span className="font-mono text-xs text-brand-gold uppercase tracking-widest">Request Sent</span>
+                                    <h4 className="font-serif text-3xl text-white mt-1">We Have Your Dates</h4>
                                     <p className="text-white/60 text-xs mt-1">Ref Code: <span className="font-mono text-white font-bold">{bookingReference}</span></p>
                                 </div>
 
@@ -414,7 +414,7 @@ export default function ReservationForm({ destination, onClose }) {
                                     
                                     <div className="flex justify-between items-start border-b border-white/10 pb-4 mb-4">
                                         <div>
-                                            <span className="text-[10px] uppercase font-mono text-brand-gold">HORIZON TRAVELS • VIP PASS</span>
+                                            <span className="text-[10px] uppercase font-mono text-brand-gold">BOOKING REQUEST</span>
                                             <h5 className="font-serif text-xl text-white">{displayInfo.title || displayInfo.name}</h5>
                                         </div>
                                         <div className="text-right">
@@ -433,7 +433,7 @@ export default function ReservationForm({ destination, onClose }) {
                                             <span className="text-white font-medium">{formData.tier}</span>
                                         </div>
                                         <div>
-                                            <span className="text-white/40 block text-[10px] uppercase">Total Value</span>
+                                            <span className="text-white/40 block text-[10px] uppercase">Estimate</span>
                                             <span className="text-brand-gold font-mono font-bold">₹{totalEstimate.toLocaleString('en-IN')}</span>
                                         </div>
                                     </div>
@@ -456,7 +456,7 @@ export default function ReservationForm({ destination, onClose }) {
                                 </div>
 
                                 <p className="text-white/50 text-xs italic">
-                                    Your dedicated Lifestyle Concierge will contact <span className="text-white underline">{formData.email || 'you'}</span> within 2 hours with complete arrival details.
+                                    Nothing is booked or charged yet. We will confirm availability at <span className="text-white underline">{formData.email}</span>.
                                 </p>
                             </motion.div>
                         )}
@@ -498,17 +498,8 @@ export default function ReservationForm({ destination, onClose }) {
                                     disabled={submitState === 'submitting'}
                                     className="px-8 py-3 rounded-full bg-brand-gold text-black hover:bg-white font-sans text-xs uppercase tracking-widest font-bold transition-all shadow-lg shadow-brand-gold/20 disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
-                                    {submitState === 'submitting' ? 'Securing your reservation…' : 'Complete Booking ✨'}
+                                    {submitState === 'submitting' ? 'Sending…' : 'Send Request'}
                                 </button>
-                                {submitState === 'error' && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setStep(4)}
-                                        className="text-white/40 hover:text-white text-[11px] underline transition-colors"
-                                    >
-                                        Continue in demo mode (skip saving)
-                                    </button>
-                                )}
                             </div>
                         )}
 
@@ -518,7 +509,7 @@ export default function ReservationForm({ destination, onClose }) {
                                 onClick={onClose}
                                 className="w-full py-3.5 rounded-full bg-brand-gold text-black hover:bg-white font-sans text-xs uppercase tracking-widest font-bold transition-all"
                             >
-                                Done & View Itinerary
+                                Done
                             </button>
                         )}
                     </div>

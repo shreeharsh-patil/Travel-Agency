@@ -10,7 +10,7 @@ export default function GuidesListingPage() {
       category: 'Destination Guide',
       readTime: '6 min read',
       excerpt: 'Discover secret beaches, Latin quarter cafes in Fontainhas, clifftop fortresses, and luxury private beachfront estates in Goa.',
-      image: 'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=800&auto=format&fit=crop&q=80',
+      image: '/images/tropical_beach.png',
       destination: 'Goa'
     },
     {
@@ -57,7 +57,7 @@ export default function GuidesListingPage() {
               className="bg-[#121214] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between group"
             >
               <div className="h-56 relative overflow-hidden">
-                <img src={g.image} alt={g.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img src={g.image} alt={g.title} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500" />
                 <span className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-mono text-brand-gold border border-brand-gold/30 uppercase">
                   {g.category}
                 </span>

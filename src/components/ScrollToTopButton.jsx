@@ -46,7 +46,7 @@ export default function ScrollToTopButton() {
         >
           <button
             onClick={scrollToTop}
-            className="group relative w-12 h-12 rounded-full bg-[#121216]/90 backdrop-blur-xl border border-white/15 hover:border-brand-gold/50 flex items-center justify-center text-white/80 hover:text-brand-gold shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-all duration-300 transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
+            className="group relative w-12 h-12 rounded-full bg-[#121216]/90 backdrop-blur-xl border border-white/15 hover:border-brand-gold/50 flex items-center justify-center text-white/80 hover:text-brand-gold shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-all duration-300 transform active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
             title={`Scroll to top (${Math.round(scrollProgress)}%)`}
             aria-label="Scroll to top of page"
           >

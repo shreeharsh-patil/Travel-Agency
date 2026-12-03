@@ -41,10 +41,12 @@ export default function AdminDashboardPage() {
     totalTrips: 0
   });
 
-  const [activeTab, setActiveTab] = useState('places'); // 'places' | 'reviews' | 'blog' | 'newsletter'
+  const [activeTab, setActiveTab] = useState('places'); // 'places' | 'bookings' | 'reviews' | 'comments' | 'blog' | 'newsletter'
   const [pendingPlacesList, setPendingPlacesList] = useState([]);
   const [allPlacesList, setAllPlacesList] = useState([]);
   const [reviewsList, setReviewsList] = useState([]);
+  const [commentsList, setCommentsList] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [blogPosts, setBlogPosts] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
   const [_loading, setLoading] = useState(true);
@@ -99,6 +101,18 @@ export default function AdminDashboardPage() {
       if (revRes.ok) {
         const rData = await revRes.json();
         setReviewsList(rData.reviews || []);
+      }
+
+      const commentRes = await fetch('/api/comments?admin=true');
+      if (commentRes.ok) {
+        const cData = await commentRes.json();
+        setCommentsList((cData.comments || []).flatMap((c) => [c, ...(c.replies || [])]));
+      }
+
+      const bookingRes = await fetch('/api/reservations?admin=true');
+      if (bookingRes.ok) {
+        const bData = await bookingRes.json();
+        setBookings(bData.bookings || []);
       }
 
       const blogRes = await fetch('/api/blog?admin=true');
@@ -178,6 +192,22 @@ export default function AdminDashboardPage() {
     } catch (err) {
       console.error('Delete review error:', err);
     }
+  };
+
+  const handleApproveComment = async (id) => {
+    const res = await fetch('/api/comments', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status: 'APPROVED' })
+    }).catch(() => null);
+    notify(res?.ok ? 'Comment approved!' : 'Could not approve the comment.');
+    if (res?.ok) fetchAdminData();
+  };
+
+  const handleDeleteComment = async (id) => {
+    const res = await fetch(`/api/comments?id=${id}`, { method: 'DELETE' }).catch(() => null);
+    notify(res?.ok ? 'Comment deleted.' : 'Could not delete the comment.');
+    if (res?.ok) fetchAdminData();
   };
 
   // ---- Blog CMS actions ----
@@ -521,7 +551,7 @@ export default function AdminDashboardPage() {
     { label: 'Approved Places', val: stats.approvedPlaces, icon: '✓' },
     { label: 'Total Reviews', val: stats.totalReviews, icon: '✍️' },
     { label: 'Pending Reviews', val: stats.pendingReviews, icon: '🔎' },
-    { label: 'Avg Rating', val: `★ ${stats.averageRating}`, icon: '⭐' },
+    { label: 'Avg Rating', val: stats.averageRating ? `★ ${stats.averageRating}` : 'None yet', icon: '⭐' },
     { label: 'Users', val: stats.totalUsers, icon: '👤' },
     { label: 'Newsletter', val: stats.totalNewsletterSubscribers, icon: '✉️' },
     { label: 'Blog Posts', val: stats.totalBlogPosts, icon: '📰' },
@@ -580,6 +610,16 @@ export default function AdminDashboardPage() {
             Places ({pendingPlacesList.length} Pending)
           </button>
           <button
+            onClick={() => setActiveTab('bookings')}
+            className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+              activeTab === 'bookings'
+                ? 'bg-brand-gold text-black shadow-lg shadow-brand-gold/20'
+                : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            Bookings ({bookings.length})
+          </button>
+          <button
             onClick={() => setActiveTab('reviews')}
             className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
               activeTab === 'reviews'
@@ -588,6 +628,16 @@ export default function AdminDashboardPage() {
             }`}
           >
             Reviews ({reviewsList.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('comments')}
+            className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+              activeTab === 'comments'
+                ? 'bg-brand-gold text-black shadow-lg shadow-brand-gold/20'
+                : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            Comments ({commentsList.filter((c) => c.status === 'PENDING').length} Pending)
           </button>
           <button
             onClick={() => setActiveTab('blog')}
@@ -683,7 +733,7 @@ export default function AdminDashboardPage() {
                   onClick={startAddNewPlace}
                   className="px-5 py-2.5 rounded-full bg-brand-gold text-black text-xs font-bold uppercase tracking-wider hover:bg-white transition-all shadow-lg flex items-center gap-2 self-start sm:self-auto"
                 >
-                  <span>✨</span>
+                  <span></span>
                   <span>+ Add New Sanctuary</span>
                 </button>
               </div>
@@ -788,6 +838,53 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* BOOKING REQUESTS TAB */}
+        {activeTab === 'bookings' && (
+          <div className="space-y-4">
+            <h3 className="font-serif text-2xl text-white">Booking Requests ({bookings.length})</h3>
+            {bookings.length === 0 && <p className="text-sm text-white/50">No booking requests yet.</p>}
+            {bookings.map((b) => (
+              <div key={b.id} className="p-6 rounded-3xl bg-[#121214] border border-white/10 space-y-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h5 className="font-serif text-lg text-white">{b.firstName} {b.lastName}</h5>
+                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300">{b.status}</span>
+                  {b.bookingReference && <span className="text-xs font-mono text-brand-gold">{b.bookingReference}</span>}
+                </div>
+                <p className="text-sm text-white/70">
+                  {[b.destination, b.startDate && `${b.startDate} to ${b.endDate || '?'}`, b.guests && `Guests: ${b.guests}`, b.tier].filter(Boolean).join(' · ')}
+                </p>
+                <p className="text-sm text-white/70">
+                  <a href={`mailto:${b.email}`} className="underline hover:text-white">{b.email}</a>{b.phone && ` · ${b.phone}`}
+                </p>
+                {b.notes && <p className="text-xs text-white/60">{b.notes}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* COMMENTS TAB */}
+        {activeTab === 'comments' && (
+          <div className="space-y-4">
+            <h3 className="font-serif text-2xl text-white">Comments ({commentsList.length})</h3>
+            {commentsList.length === 0 && <p className="text-sm text-white/50">No comments yet.</p>}
+            {commentsList.map((c) => (
+              <div key={c._id} className="p-6 rounded-3xl bg-[#121214] border border-white/10 flex flex-col md:flex-row gap-4 justify-between items-start">
+                <div className="space-y-2 flex-1">
+                  <p className="text-xs font-mono text-brand-gold">{c.place_id} · {c.status}</p>
+                  <p className="text-sm text-white/80">{c.text}</p>
+                  <p className="text-xs text-white/50">By {c.user_name || 'Guest'} on {new Date(c.created_at).toLocaleDateString()}</p>
+                </div>
+                <div className="flex gap-2">
+                  {c.status !== 'APPROVED' && (
+                    <button onClick={() => handleApproveComment(c._id)} className="py-1.5 px-3 rounded-lg bg-green-500 text-black text-xs font-bold uppercase hover:bg-green-400">Approve</button>
+                  )}
+                  <button onClick={() => handleDeleteComment(c._id)} className="py-1.5 px-3 rounded-lg bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-mono hover:bg-red-500 hover:text-white">Delete</button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
@@ -1202,7 +1299,7 @@ export default function AdminDashboardPage() {
                     disabled={newPlaceSaving || newPlaceUploading}
                     className="px-8 py-2.5 rounded-full bg-brand-gold text-black text-xs font-bold uppercase tracking-widest hover:bg-white transition-all disabled:opacity-50 shadow-lg"
                   >
-                    {newPlaceSaving ? 'Publishing...' : 'Publish Sanctuary to Live Catalog ✨'}
+                    {newPlaceSaving ? 'Publishing...' : 'Publish Sanctuary to Live Catalog'}
                   </button>
                 </div>
               </form>
@@ -1385,7 +1482,7 @@ export default function AdminDashboardPage() {
                     disabled={placeSaving || placeUploading}
                     className="px-8 py-2.5 rounded-full bg-white text-black text-xs font-bold uppercase tracking-widest hover:bg-white/90 transition-all disabled:opacity-50 shadow-lg"
                   >
-                    {placeSaving ? 'Saving Changes...' : 'Save Photos & Details ✨'}
+                    {placeSaving ? 'Saving Changes...' : 'Save Photos & Details'}
                   </button>
                 </div>
               </form>

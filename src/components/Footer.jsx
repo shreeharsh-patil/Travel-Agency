@@ -67,7 +67,7 @@ export default function Footer() {
                     {/* PAY SAFELY */}
                     <div>
                         <h4 className="font-sans font-bold text-[10px] tracking-[0.2em] text-white/40 mb-8 uppercase">Pay Safely</h4>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <div className="bg-white text-black text-[10px] font-bold px-2 py-1 rounded-sm">VISA</div>
                             <div className="bg-white text-black text-[10px] font-bold px-2 py-1 rounded-sm">MC</div>
                             <div className="bg-white text-black text-[10px] font-bold px-2 py-1 rounded-sm">AMEX</div>

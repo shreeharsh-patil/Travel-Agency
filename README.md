@@ -89,7 +89,7 @@ sequenceDiagram
     CS-->>UI: Draw nearest available frame
 
     Traveler->>UI: Fill Booking Form & Submit Reservation
-    UI->>API: Send authenticated POST to /api/reservations
+    UI->>API: Send booking request (guest or signed in) to /api/reservations
     API->>API: Validate Schema Parameters & Auth Tokens
     
     alt MongoDB Atlas Connected

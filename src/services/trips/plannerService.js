@@ -3,8 +3,8 @@
  * Generates structured, realistic itineraries referencing verified real places, coordinates,
  * and reasonable travel order without hallucinating fake facts or opening hours.
  *
- * Trips are stored locally (offline-first) and best-effort synced to the server
- * when the user is signed in, which enables share links.
+ * Trips are stored on the visitor's device. There are no visitor accounts, so
+ * nothing is synced to the server.
  */
 
 import { formatINR } from '../currency/currencyService.js';
@@ -73,11 +73,8 @@ export class TripPlannerService {
     };
   }
 
-  /**
-   * Save an itinerary locally AND best-effort sync to the account server-side
-   * (when signed in). Returns the saved trip with serverId/shareId if synced.
-   */
-  async saveItineraryToAccount(itinerary) {
+  /** Save an itinerary on this device. Returns the saved trip, or null on failure. */
+  saveItinerary(itinerary) {
     try {
       const savedRaw = localStorage.getItem('horizon_my_trips') || '[]';
       const myTrips = JSON.parse(savedRaw);
@@ -88,40 +85,6 @@ export class TripPlannerService {
       };
       myTrips.unshift(newTrip);
       localStorage.setItem('horizon_my_trips', JSON.stringify(myTrips));
-
-      // Cookie-authenticated server sync; a network/auth failure keeps the local draft.
-      try {
-          const res = await fetch('/api/trips', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              title: `${itinerary.durationDays}-Day Escape to ${itinerary.destination}`,
-              destination: itinerary.destination,
-              durationDays: itinerary.durationDays,
-              travelers: itinerary.travelers,
-              budgetINR: itinerary.budgetINR,
-              formattedBudget: itinerary.formattedBudget,
-              itineraryDays: itinerary.itineraryDays,
-              interests: itinerary.interests
-            })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.trip) {
-              newTrip.serverId = data.trip._id;
-              newTrip.shareId = data.trip.shareId;
-              newTrip.synced = true;
-              const updated = JSON.parse(localStorage.getItem('horizon_my_trips') || '[]');
-              const idx = updated.findIndex((t) => t.id === newTrip.id);
-              if (idx !== -1) updated[idx] = newTrip;
-              localStorage.setItem('horizon_my_trips', JSON.stringify(updated));
-            }
-          }
-      } catch (err) {
-        console.warn('[PlannerService] Server sync failed (trip stays local):', err);
-      }
 
       return newTrip;
     } catch (err) {
@@ -137,20 +100,6 @@ export class TripPlannerService {
     } catch {
       return [];
     }
-  }
-
-  /** Fetch trips synced to the signed-in account from the server. */
-  async fetchServerTrips() {
-    try {
-      const res = await fetch('/api/trips');
-      if (res.ok) {
-        const data = await res.json();
-        return data.trips || [];
-      }
-    } catch (err) {
-      console.warn('[PlannerService] Fetch server trips error:', err);
-    }
-    return [];
   }
 
   /** Fetch a publicly shared trip by its share id. */
@@ -181,46 +130,14 @@ export class TripPlannerService {
     return [];
   }
 
-  /** Toggle whether one of my synced trips appears in the public gallery. */
-  async setTripPublished(serverId, published) {
-    if (!serverId) return false;
-    try {
-      const res = await fetch('/api/trips', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ id: serverId, published })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return Boolean(data.published);
-      }
-    } catch (err) {
-      console.warn('[PlannerService] Set published error:', err);
-    }
-    return false;
-  }
-
-  /** Remove a trip locally and (when applicable) from the server. */
-  async deleteTrip(localId, serverId) {
+  /** Remove a trip from this device. */
+  deleteTrip(localId) {
     try {
       const savedRaw = localStorage.getItem('horizon_my_trips') || '[]';
-      const updated = JSON.parse(savedRaw).filter(
-        (t) => t.id !== localId && t.serverId !== serverId
-      );
+      const updated = JSON.parse(savedRaw).filter((t) => t.id !== localId);
       localStorage.setItem('horizon_my_trips', JSON.stringify(updated));
     } catch (err) {
       console.error('[PlannerService] Local delete error:', err);
-    }
-
-    if (!serverId) return;
-    try {
-      await fetch(`/api/trips?id=${encodeURIComponent(serverId)}`, {
-        method: 'DELETE'
-      });
-    } catch (err) {
-      console.warn('[PlannerService] Server delete error:', err);
     }
   }
 }

@@ -34,7 +34,7 @@ const SEASONAL_OFFERS = [
     originalPriceINR: 195000,
     offerPriceINR: 136500,
     expiryDate: '2026-11-30',
-    image: 'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=1200&auto=format&fit=crop&q=80',
+    image: '/images/tropical_beach.png',
     tagline: 'Seven nights in a private oceanfront estate with daily customized holistic therapies.',
     privilegesIncluded: [
       'Daily 90-minute bespoke Ayurvedic herbal oil therapies and panchakarma treatments',

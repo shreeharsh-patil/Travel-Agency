@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
 
 const PRIVACY_SECTIONS = [
-  ['Information we collect', 'We collect account details you provide, such as your name, email address, profile preferences, saved places, trips, and booking requests. We also collect limited technical information required to keep the service secure and reliable.'],
-  ['How we use information', 'We use your information to operate your account, save your travel plans, respond to requests, improve the platform, and protect Horizon Travels from misuse. We do not sell personal information.'],
+  ['Information we collect', 'We collect what you type into our forms: your name, contact details and booking requests, newsletter sign-ups, and any review, comment or place you submit. Saved places and trip drafts stay in your browser. We also collect limited technical information required to keep the service secure and reliable.'],
+  ['How we use information', 'We use your information to respond to requests, publish the reviews and suggestions you send, improve the platform, and protect Horizon Travels from misuse. We do not sell personal information.'],
   ['Travel providers and links', 'Hotel, flight, weather, mapping, and currency information may come from independent providers. When you continue to a provider, its privacy policy and terms apply to the information you give it.'],
-  ['Cookies and sessions', 'We use essential cookies to maintain a signed-in session and protect the service. You can manage non-essential browser storage through your browser settings.'],
-  ['Your choices', 'You can update your profile, remove saved items, or request account deletion from your account area. For privacy requests, contact us through the support page.'],
-  ['Security and retention', 'We use reasonable safeguards to protect account information and retain it only as long as necessary for the purposes described here or where required by law. No online service can guarantee absolute security.']
+  ['Browser storage', 'Your currency, recent searches, saved places and trip drafts are kept in local browser storage. Clearing your browser data removes them.'],
+  ['Your choices', 'You can remove saved places and trips at any time. To see or delete a request you have sent us, contact us through the support page.'],
+  ['Security and retention', 'We use reasonable safeguards to protect this information and retain it only as long as necessary for the purposes described here or where required by law. No online service can guarantee absolute security.']
 ];
 
 const TERMS_SECTIONS = [
-  ['Using Horizon Travels', 'Use the platform lawfully and provide accurate account information. You are responsible for keeping your account credentials confidential and for activity performed through your account.'],
+  ['Using Horizon Travels', 'Use the platform lawfully and give accurate details when you send a request. You do not need an account.'],
   ['Travel information', 'Provider information, availability, pricing, taxes, and policies can change. We show provider data when it is available, but it is not a guarantee of availability or a confirmed reservation.'],
   ['Booking requests and provider redirects', 'A booking request or a click to a third-party provider is not a confirmed booking. A booking is confirmed only when the relevant provider gives you a confirmation and reference.'],
   ['User content', 'You retain ownership of content you submit, such as reviews and place suggestions. By submitting it, you allow Horizon Travels to display and moderate it to operate the service. Do not submit unlawful, misleading, or infringing content.'],
@@ -32,7 +32,7 @@ export default function LegalPage({ type }) {
         <p className="mb-3 font-mono text-xs uppercase tracking-[0.28em] text-brand-gold">Horizon Travels</p>
         <h1 className="font-serif text-4xl text-white sm:text-6xl">{title}</h1>
         <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/65 sm:text-base">{intro}</p>
-        <p className="mt-5 font-mono text-xs uppercase tracking-wider text-white/40">Last updated: August 21, 2026</p>
+        <p className="mt-5 font-mono text-xs uppercase tracking-wider text-white/40">Last updated: December 29, 2026</p>
 
         <div className="mt-12 space-y-5">
           {sections.map(([heading, content]) => (

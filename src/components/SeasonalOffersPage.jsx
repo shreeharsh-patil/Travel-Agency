@@ -14,7 +14,7 @@ export default function SeasonalOffersPage() {
       discountPercent: 20,
       validUntil: '31 Oct 2026',
       description: 'Book 3 nights or more at selected Panaji and Calangute luxury villas to enjoy complimentary catamaran sunset cruise and airport transfers.',
-      image: 'https://images.unsplash.com/photo-1512343800234-840322ee8146?w=800&auto=format&fit=crop&q=80',
+      image: '/images/tropical_beach.png',
       slug: 'goa'
     },
     {
@@ -55,7 +55,7 @@ export default function SeasonalOffersPage() {
               className="bg-[#121214] border border-brand-gold/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between group"
             >
               <div className="h-64 relative overflow-hidden">
-                <img src={offer.image} alt={offer.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img src={offer.image} alt={offer.title} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500" />
                 <span className="absolute top-4 left-4 bg-brand-gold text-black font-bold font-mono px-3 py-1 rounded-full text-xs uppercase">
                   SAVE {offer.discountPercent}%
                 </span>

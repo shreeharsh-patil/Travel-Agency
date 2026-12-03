@@ -96,8 +96,7 @@ export default function TripsGalleryPage() {
             Traveler <span className="text-brand-gold italic">Trips Gallery</span>
           </h1>
           <p className="text-white/60 text-sm max-w-xl mx-auto">
-            Real itineraries shared by the Horizon community. Get inspired, borrow an idea, or
-            publish your own journey from your Trips page.
+            Itineraries other travellers have shared. Borrow a day, or a whole week.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
@@ -125,8 +124,7 @@ export default function TripsGalleryPage() {
             <span className="text-4xl block">🧳</span>
             <h3 className="font-serif text-2xl text-white">No Published Trips Yet</h3>
             <p className="text-white/60 text-xs max-w-md mx-auto">
-              Be the first! Design a trip with the Smart Planner, sync it to your account, and hit
-              "Publish to Gallery" to share it with the community.
+              Shared itineraries will show up here. Until then, draft one of your own.
             </p>
             <Link
               to="/plan-trip"

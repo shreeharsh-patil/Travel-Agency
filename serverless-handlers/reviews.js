@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { connectToDatabase, COLLECTIONS } from '../lib/db.js';
-import { authenticateRequest } from '../lib/requestAuth.js';
+import { authenticateRequest, cleanText, optionalAuth } from '../lib/requestAuth.js';
 
 const INITIAL_AUTHENTIC_REVIEWS = [
   {
@@ -142,12 +142,19 @@ export default async function handler(req, res) {
     }
   }
 
-  // POST: Submit a Review (Authenticated users)
+  // POST: Submit a review. Guests may post too, but theirs wait for moderation.
   if (req.method === 'POST') {
-    const auth = await authenticateRequest(req, res);
-    if (!auth) return;
+    const auth = await optionalAuth(req);
+    const body = req.body || {};
+    const { rating, images } = body;
+    const place_id = cleanText(body.place_id, 120);
+    const title = cleanText(body.title, 140);
+    const comment = cleanText(body.comment, 3000);
+    const guestName = cleanText(body.name, 60);
 
-    const { place_id, rating, title, comment, images } = req.body || {};
+    if (!auth && !guestName) {
+      return res.status(400).json({ error: 'Please add your name.' });
+    }
 
     if (!place_id || !rating || !title || !comment) {
       return res.status(400).json({ error: 'Place ID, rating (1-5), title, and review comment are required.' });
@@ -172,11 +179,11 @@ export default async function handler(req, res) {
       const b64 = comma === -1 ? '' : str.slice(comma + 1);
       return Math.floor((b64.length * 3) / 4) <= MAX_IMAGE_BYTES;
     };
-    const sanitizedImages = Array.isArray(images)
+    const sanitizedImages = auth && Array.isArray(images)
       ? images.filter(isSafeImage).map((u) => u.trim()).filter(isWithinSize).slice(0, 6)
       : [];
 
-    const existing = await reviewsColl.findOne({
+    const existing = auth && await reviewsColl.findOne({
       place_id,
       user_id: auth.id
     });
@@ -185,20 +192,20 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'You have already submitted a review for this destination.' });
     }
 
-    const userName = auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler');
+    const userName = auth ? auth.user.name || (auth.user.email ? auth.user.email.split('@')[0] : 'Traveler') : guestName;
     const userAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`;
 
     const newReview = {
       place_id,
-      user_id: auth.id,
+      user_id: auth?.id || null,
       user_name: userName,
       user_avatar: userAvatar,
       rating: numericRating,
-      title: String(title).trim(),
-      comment: String(comment).trim(),
+      title,
+      comment,
       images: sanitizedImages,
-      verified: true,
-      status: 'APPROVED',
+      verified: Boolean(auth),
+      status: auth ? 'APPROVED' : 'PENDING',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -207,7 +214,7 @@ export default async function handler(req, res) {
       const result = await reviewsColl.insertOne(newReview);
 
       return res.status(201).json({
-        message: 'Thank you for your review!',
+        message: auth ? 'Thank you for your review!' : 'Thank you. Your review will appear once we have checked it.',
         review: { _id: result.insertedId, ...newReview }
       });
     } catch (err) {

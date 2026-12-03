@@ -1,6 +1,6 @@
 import { ReactLenis } from '@studio-freight/react-lenis';
 import { Fragment, useEffect, lazy, Suspense, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import { ToastProvider } from './contexts/ToastContext';
 import Header from './components/Header';
@@ -8,7 +8,7 @@ import Footer from './components/Footer';
 import ScrollToTopButton from './components/ScrollToTopButton';
 import GenericPage from './components/GenericPage';
 import NotFoundPage from './components/NotFoundPage';
-import ProtectedRoute from './components/ProtectedRoute';
+import AdminGate from './components/AdminGate';
 import ErrorBoundary from './components/ErrorBoundary';
 
 // Route-level code splitting — each page loads only when visited.
@@ -17,7 +17,6 @@ const TravelPage = lazy(() => import('./components/TravelPage'));
 const ServicePage = lazy(() => import('./components/ServicePage'));
 const GalleryPage = lazy(() => import('./components/GalleryPage'));
 const ContactPage = lazy(() => import('./components/ContactPage'));
-const LoginPage = lazy(() => import('./components/LoginPage'));
 const JournalPage = lazy(() => import('./components/JournalPage'));
 const PlaceDetailPage = lazy(() => import('./components/PlaceDetailPage'));
 const SuggestPlacePage = lazy(() => import('./components/SuggestPlacePage'));
@@ -25,7 +24,6 @@ const FavoritesPage = lazy(() => import('./components/FavoritesPage'));
 const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'));
 const PlanTripPage = lazy(() => import('./components/PlanTripPage'));
 const MyTripsPage = lazy(() => import('./components/MyTripsPage'));
-const UserAccountPage = lazy(() => import('./components/UserAccountPage'));
 const GuidesListingPage = lazy(() => import('./components/GuidesListingPage'));
 const SeasonalOffersPage = lazy(() => import('./components/SeasonalOffersPage'));
 const TripsGalleryPage = lazy(() => import('./components/TripsGalleryPage'));
@@ -102,14 +100,14 @@ function App() {
                     <Route path="/places/:slug" element={<PlaceDetailPage />} />
                     <Route path="/destinations/:slug" element={<PlaceDetailPage />} />
                     <Route path="/suggest-place" element={<SuggestPlacePage />} />
-                    <Route path="/favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
-                    <Route path="/account/saved" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
-                    <Route path="/admin" element={<ProtectedRoute admin><AdminDashboardPage /></ProtectedRoute>} />
+                    <Route path="/favorites" element={<FavoritesPage />} />
+                    <Route path="/account/saved" element={<FavoritesPage />} />
+                    <Route path="/admin" element={<AdminGate><AdminDashboardPage /></AdminGate>} />
 
-                    <Route path="/plan-trip" element={<ProtectedRoute><PlanTripPage /></ProtectedRoute>} />
-                    <Route path="/my-trips" element={<ProtectedRoute><MyTripsPage /></ProtectedRoute>} />
+                    <Route path="/plan-trip" element={<PlanTripPage />} />
+                    <Route path="/my-trips" element={<MyTripsPage />} />
                     <Route path="/trips" element={<TripsGalleryPage />} />
-                    <Route path="/account" element={<ProtectedRoute><UserAccountPage /></ProtectedRoute>} />
+                    <Route path="/account" element={<Navigate to="/my-trips" replace />} />
                     <Route path="/guides" element={<GuidesListingPage />} />
                     <Route path="/offers" element={<SeasonalOffersPage />} />
 
@@ -234,8 +232,8 @@ function App() {
                       }
                     />
                     <Route path="/contact" element={<ContactPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/auth/login" element={<LoginPage />} />
+                    <Route path="/login" element={<Navigate to="/" replace />} />
+                    <Route path="/auth/login" element={<Navigate to="/" replace />} />
                     <Route path="/careers" element={<GenericPage title="Careers" subtitle="Join Our Team" image="/images/amalfi_scenic.png" />} />
                     <Route path="/press" element={<GenericPage title="Press" subtitle="News & Media" image="/images/swiss_alps.png" />} />
                     <Route path="/support" element={<GenericPage title="Support" subtitle="We're Here to Help" image="/images/amalfi_scenic.png" />} />

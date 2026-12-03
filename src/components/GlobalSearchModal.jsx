@@ -454,7 +454,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                         onClick={() => setQuery(term)}
                         className="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-white/80 hover:bg-brand-gold/15 hover:border-brand-gold/40 hover:text-brand-gold transition-all"
                       >
-                        ✨ {term}
+                       {term}
                       </button>
                     ))}
                   </div>
@@ -541,7 +541,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                       onClick={onClose}
                       className="p-2.5 rounded-xl bg-brand-gold/10 hover:bg-brand-gold/20 border border-brand-gold/30 text-brand-gold flex items-center gap-2 transition-colors font-medium"
                     >
-                      <span>✨</span>
+                      <span></span>
                       <span className="truncate">Plan AI Trip to {query}</span>
                     </Link>
                     <Link
