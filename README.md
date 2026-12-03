@@ -2,9 +2,9 @@
 
 # ✈️ Horizon Travels
 
-### High-Fidelity Luxury Travel Experience Platform, Canvas Frame Animation Engine & Serverless Booking Gateway
+### Travel discovery, itinerary planning, and reservation requests
 
-**Horizon Travels** is a high-performance luxury travel web application designed to showcase exclusive global stays, private aviation on-demand, and custom-curated travel experiences. Built with React 18, Vite, and Tailwind CSS v4, the platform features high-resolution canvas-driven scroll animations (GSAP ScrollTrigger + Lenis), a liquid glassmorphic UI design, and serverless API handlers backed by MongoDB Atlas with automatic offline local data fallback.
+**Horizon Travels** is a React and Vite travel site with destination guides, a trip planner, a scroll-driven hero, and an Express API backed by MongoDB. Its curated packages and request flows are not live hotel or airline inventory.
 
 <p align="center">
   <img src="https://img.shields.io/badge/React_18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 18" />
@@ -30,7 +30,7 @@
 
 Standard media-heavy web applications often suffer from video buffer stutters and layout shifts during scroll-driven sequences. **Horizon Travels** addresses this with a **Pre-Rendered Canvas Frame Sequence Pipeline**.
 
-High-resolution 8K image frames are preloaded into memory and rendered on an HTML5 `<canvas>` element. GSAP's ScrollTrigger interpolates active frame indices based on viewport scroll progress, while Lenis manages inertial smooth scrolling to deliver fluid, cinematic transitions at 60 FPS.
+The hero draws bundled image frames to a canvas as you scroll. GSAP ScrollTrigger maps scroll progress to the frame sequence; the loader prioritizes nearby frames and can fall back to another loaded frame while scrubbing.
 
 ```mermaid
 graph TD
@@ -47,8 +47,7 @@ graph TD
 
     subgraph Data & Asset Storage Mesh
         F["💾 MongoDB Atlas Cluster <br><i>(Reservations, Users, Contact Logs)</i>"]
-        G["📂 Local JSON Fallback Store <br><i>(.data/ Directory Offline Mode)</i>"]
-        H["🖼️ 8K Asset CDN <br><i>(Public Frames, Video, Image Gallery)</i>"]
+        H["🖼️ Static media <br><i>(Public Frames, Video, Image Gallery)</i>"]
     end
 
     A <-->|Viewport Events| C
@@ -57,7 +56,6 @@ graph TD
     A <-->|HTTP REST Requests| D
     D --> E
     E <-->|Primary Persistence| F
-    D -.->|Graceful Fallback Mode| G
 
     style A fill:#000000,stroke:#333,stroke-width:2px,color:#fff
     style B fill:#88CE02,stroke:#649801,stroke-width:2px,color:#black
@@ -70,7 +68,7 @@ graph TD
 ```
 
 > [!NOTE]
-> **Offline Reliability:** If `MONGODB_URI` is not supplied in the environment variables, the serverless layer automatically falls back to an isolated local JSON storage engine in `.data/`, ensuring full functionality during offline or static demonstration runs.
+> MongoDB is the persistence target. A missing database configuration is not an offline write mode. The root API is canonical; see [ARCHITECTURE.md](ARCHITECTURE.md) for the boundary with the legacy `server/` tree.
 
 ## 🔄 End-to-End Reservation & Frame Lifecycle
 
@@ -88,7 +86,7 @@ sequenceDiagram
     Traveler->>UI: Scroll Viewport Down Page
     UI->>CS: Calculate Viewport Progress Ratio
     CS->>CS: Draw Target Preloaded Frame to Canvas
-    CS-->>UI: Smooth Viewport Render (60 FPS)
+    CS-->>UI: Draw nearest available frame
 
     Traveler->>UI: Fill Booking Form & Submit Reservation
     UI->>API: Send POST Payload `/api/reservations` (JWT Bearer Token)
@@ -97,7 +95,7 @@ sequenceDiagram
     alt MongoDB Atlas Connected
         API->>DB: Write Reservation Document to Cluster
         DB-->>API: Confirm Document Persistence
-    else Offline Fallback Mode
+    else Reservation cannot be saved
         API->>API: Append Reservation Record to Local `.data/` File
     end
 
@@ -110,8 +108,7 @@ sequenceDiagram
 | Component | Technical Challenge | Our Solution Architecture |
 | --- | --- | --- |
 | 🎥 Scroll Animations | Playing HTML5 videos on scroll causes frame skips and mobile browser crashes. | Uses a custom `useCanvasVideo` hook that draws pre-sequenced image frames to a hardware-accelerated HTML5 `<canvas>`. |
-| 🛡️ Serverless Reliability | Serverless function cold starts and missing DB environment keys interrupt API calls. | Implements a dual-mode database adapter that falls back to a local file storage engine (`.data/`) if MongoDB Atlas is unavailable. |
-| 💎 UI Rendering | Heavy backdrop blur and glassmorphism filters degrade performance on mobile GPUs. | Uses hardware-accelerated CSS properties via Tailwind CSS v4 and composite layers for smooth 60 FPS rendering. |
+| 💎 UI Rendering | Heavy backdrop blur and glassmorphism filters degrade performance on mobile GPUs. | Uses responsive layout and reduced-motion handling; performance depends on the device. |
 | 🔒 Auth Security | Storing user sessions insecurely exposes access tokens to cross-site scripting (XSS). | Signs session tokens using JSON Web Tokens (JWT) verified through secure authorization header guards. |
 
 ## 🎨 Interface Showcase
@@ -120,8 +117,8 @@ sequenceDiagram
 
 ### Platform Prerequisites
 
-- **Runtime Sandbox Environment:** Node.js >= 18.x
-- **Database Instance:** MongoDB Atlas Free Cluster (M0) or local JSON fallback
+- **Runtime Sandbox Environment:** Node.js 22 or newer
+- **Database Instance:** MongoDB development database
 
 ### Step-by-Step Environment Setup
 
@@ -174,10 +171,10 @@ Access the web interface at: `http://localhost:5173`
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | `/api/reservations` | Submits and records a new luxury stay or flight reservation. |
+| POST | `/api/reservations` | Submits a reservation request; it does not book live hotel or airline inventory. |
 | POST | `/api/contact` | Persists user inquiry messages to the cluster ledger. |
 | GET / POST | `/api/images` | Retrieves or adds image entries to the gallery dataset. |
-| POST | `/api/auth/signup` | Creates a new user profile with encrypted credentials. |
+| POST | `/api/auth/signup` | Creates an account and stores a password hash. |
 | POST | `/api/auth/login` | Authenticates account credentials and returns a signed JWT. |
 | GET | `/api/auth/me` | Validates session headers and returns current user details. |
 
@@ -185,7 +182,7 @@ Access the web interface at: `http://localhost:5173`
 
 ```
 Travel-Agency/
-├─ public/                          (8K Generated Assets & Canvas Frames)
+├─ public/                          (Static media and canvas frames)
 │  ├─ frames/                       (Sequential hero canvas animation frames)
 │  ├─ images/                       (High-fidelity destination assets)
 │  └─ videos/                       (Background media assets)
