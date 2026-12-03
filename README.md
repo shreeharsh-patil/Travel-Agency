@@ -63,7 +63,7 @@ graph TD
     style D fill:#646CFF,stroke:#4b50cc,stroke-width:2px,color:#fff
     style E fill:#e74c3c,stroke:#c0392b,stroke-width:2px,color:#fff
     style F fill:#47A248,stroke:#2d662e,stroke-width:2px,color:#fff
-    style G fill:#f1c40f,stroke:#f39c12,stroke-width:2px,color:#333
+
     style H fill:#9b59b6,stroke:#8e44ad,stroke-width:2px,color:#fff
 ```
 
@@ -89,18 +89,17 @@ sequenceDiagram
     CS-->>UI: Draw nearest available frame
 
     Traveler->>UI: Fill Booking Form & Submit Reservation
-    UI->>API: Send POST Payload `/api/reservations` (JWT Bearer Token)
+    UI->>API: Send authenticated POST to /api/reservations
     API->>API: Validate Schema Parameters & Auth Tokens
     
     alt MongoDB Atlas Connected
         API->>DB: Write Reservation Document to Cluster
-        DB-->>API: Confirm Document Persistence
+        DB-->>API: Confirm document persistence
+        API-->>UI: Return HTTP 201 and recorded request
+        UI-->>Traveler: Show confirmation
     else Reservation cannot be saved
-        API->>API: Append Reservation Record to Local `.data/` File
+        API-->>UI: Return an error
     end
-
-    API-->>UI: Return HTTP 201 Created Status Response
-    UI-->>Traveler: Render Glassmorphic Confirmation Modal
 ```
 
 ## 🛠️ Production Pipeline Implementation
